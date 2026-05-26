@@ -1,0 +1,113 @@
+x-logging:
+  logging: &default-logging
+    driver: "local"
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  nginx:
+    image: heartexlabs/label-studio:latest
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "8080:8085"
+      - "8081:8086"
+    depends_on:
+      - app
+    environment:
+      - LABEL_STUDIO_HOST=${LABEL_STUDIO_HOST:-http://localhost:8080}
+    #   Optional: Set nginx error log level (default: warn)
+    #   Use 'warn' or higher to reduce noisy "client closed keepalive connection" messages
+    #      - NGINX_ERROR_LOG_LEVEL=warn
+    #   Optional: Specify SSL termination certificate & key
+    #   Just drop your cert.pem and cert.key into folder 'deploy/nginx/certs'
+    #      - NGINX_SSL_CERT=/certs/cert.pem
+    #      - NGINX_SSL_CERT_KEY=/certs/cert.key
+    volumes:
+      - ./mydata:/label-studio/data:rw
+      - ./deploy/nginx/certs:/certs:ro
+    #   Optional: Override nginx default conf
+    #      - ./deploy/my.conf:/etc/nginx/nginx.conf
+    command: nginx
+
+  app:
+    stdin_open: true
+    tty: true
+    image: heartexlabs/label-studio:latest
+    restart: unless-stopped
+    logging: *default-logging
+    expose:
+      - "8000"
+    # depends_on:
+    #   - db
+    depends_on:
+      - seaweedfs
+    environment:
+      - DJANGO_DB=default
+      - POSTGRE_NAME=seaweedfs
+      - POSTGRE_USER=seaweedfs
+      - POSTGRE_PASSWORD=seaweedfs
+      - POSTGRE_PORT=5432
+      - POSTGRE_HOST=host.docker.internal
+      - LABEL_STUDIO_HOST=${LABEL_STUDIO_HOST:-http://localhost:8080}
+      - COLLECT_ANALYTICS=false
+      - JSON_LOG=1
+      - LABEL_STUDIO_DISABLE_SIGNUP_WITHOUT_LINK=true
+      - WEBHOOKS_ORGANIZATION_LEVEL=true
+    #      - LOG_LEVEL=DEBUG
+    volumes:
+      - ./mydata:/label-studio/data:rw
+      - ./seaweedfs-data:/label-studio/files:ro
+    command: label-studio-uwsgi
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "8333:8333"
+      - "9333:9333"
+      - "8888:8888"
+    environment:
+      - AWS_ACCESS_KEY_ID=label_studio
+      - AWS_SECRET_ACCESS_KEY=label_studio
+      - S3_BUCKET=label-studio
+    volumes:
+      - seaweedfs-data:/data
+
+  ml-backend:
+    build: ./ml-backend
+    restart: unless-stopped
+    environment:
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL}
+      - LABEL_STUDIO_URL=http://nginx:8085
+      - LABEL_STUDIO_LEGACY_TOKEN=${LABEL_STUDIO_LEGACY_TOKEN}
+      - LOCAL_MODEL_DIR=/app/models
+      - TRAIN_WHEN_PROJECT_COMPLETE=true
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./ml-backend/models:/app/models
+
+volumes:
+  seaweedfs-data:
+
+  # db:
+  #   image: pgautoupgrade/pgautoupgrade:17-alpine
+  #   hostname: db
+  #   restart: unless-stopped
+  #   Optional: Enable TLS on PostgreSQL
+  #   Just drop your server.crt and server.key into folder 'deploy/pgsql/certs'
+  #   NOTE: Both files must have permissions u=rw (0600) or less
+  #      command: >
+  #        -c ssl=on
+  #        -c ssl_cert_file=/var/lib/postgresql/certs/server.crt
+  #        -c ssl_key_file=/var/lib/postgresql/certs/server.key
+  #   environment:
+  #     - POSTGRES_HOST_AUTH_METHOD=trust
+  #     - POSTGRES_USER=postgres
+  #   volumes:
+  #     - ${POSTGRES_DATA_DIR:-./postgres-data}:/var/lib/postgresql/data
+  #     - ./deploy/pgsql/certs:/var/lib/postgresql/certs:ro

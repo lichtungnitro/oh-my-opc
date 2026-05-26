@@ -1,0 +1,64 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor (optional local settings)
+.idea/
+
+# Secrets & local env (keep templates)
+.env
+.env.local
+.env.*.local
+!.env.template
+!.env.example
+
+# Node / pnpm / Turbo (medusa-store-service monorepo)
+node_modules/
+.pnpm-store/
+.turbo/
+dist/
+build/
+.cache/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Next.js storefront
+.next/
+out/
+
+# Medusa backend (also listed in apps/backend/.gitignore)
+.medusa/
+uploads/
+medusa-db.sql
+
+# Python (label-studio ml-backend)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.uv-cache/
+
+# Docker bind mounts & runtime data
+label-studio-service/mydata/
+label-studio-service/postgres-data/
+label-studio-service/seaweedfs-data/*
+!label-studio-service/seaweedfs-data/.gitkeep
+nocobase-service/storage/
+
+# TLS material (drop local certs here; do not commit)
+label-studio-service/deploy/nginx/certs/*.pem
+label-studio-service/deploy/nginx/certs/*.key
+label-studio-service/deploy/pgsql/certs/
+
+# ML model weights (keep directory via .gitkeep)
+label-studio-service/ml-backend/models/*
+!label-studio-service/ml-backend/models/.gitkeep
+
+# Logs
+*.log

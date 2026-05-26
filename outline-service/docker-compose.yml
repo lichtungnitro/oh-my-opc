@@ -1,0 +1,32 @@
+x-logging:
+  logging: &default-logging
+    driver: "local"
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  outline:
+    image: ${OUTLINE_IMAGE:-docker.getoutline.com/outlinewiki/outline:latest}
+    restart: unless-stopped
+    logging: *default-logging
+    env_file:
+      - ./.env
+    ports:
+      - "${OUTLINE_PORT:-3000}:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - mailpit
+    volumes:
+      - outline-data:/var/lib/outline/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
+volumes:
+  outline-data:

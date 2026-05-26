@@ -1,0 +1,9 @@
+*.pyc
+.DS_Store
+.git
+.ruff_cache
+.uv-cache
+.venv
+__pycache__
+models
+utils
